@@ -1,0 +1,8 @@
+{
+  "name": "usage-dashboard",
+  "owner": { "name": "Alfonso Gonzalez-Cano" },
+  "description": "A token usage dashboard for Claude Code",
+  "plugins": [
+    { "name": "usage-dashboard", "source": "./", "description": "Builds a dashboard of your Claude Code token usage and what it would cost at API prices." }
+  ]
+}

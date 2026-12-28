@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Claude Code usage</title>
+<meta name="claude:search" content="A dashboard of Claude Code token usage and what it would cost at API prices. The first screen is a huge total over a solid red-orange running-total chart that can be played back as an animation. Below are daily bars, a split by model and by token type, and the effect of caching. Also: token tracker, AI usage stats, cost dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#14100e,#f7f1ee);--soft:light-dark(#645b57,#b3a7a1);--line:light-dark(#e2dcd9,#352b27);--bar:light-dark(#14100e,#d9cfca);--hot:#ff4a1c;--on:#14100e;--big:"Sofia Sans Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",Arial,sans-serif;overflow-x:clip}
+:root{--g:max(4vw,16px)}
+.stage{height:100vh;height:100svh;min-height:540px;max-height:1300px;display:flex;flex-direction:column}
+.sky{position:relative;flex:1}
+.sky>svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.head{position:absolute;top:clamp(20px,4vh,48px);left:var(--g);pointer-events:none}
+h1{margin:0;font-size:clamp(17px,1.5vw,26px);font-weight:600;line-height:1.3}
+#total{font:800 clamp(92px,min(21vw,37vh),440px)/.84 var(--big);letter-spacing:-.02em;margin:.1em 0 .09em -.03em}
+#sub{margin:0;font-size:clamp(17px,1.5vw,26px);line-height:1.3}
+.ctl{position:absolute;top:clamp(16px,3.4vh,40px);right:var(--g);display:flex;gap:8px;transition:opacity .2s}
+.playing .ctl{opacity:0;pointer-events:none}
+button{font:600 16px/1 "Instrument Sans",Arial,sans-serif;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.base{background:var(--hot);color:var(--on);padding:0 var(--g) clamp(18px,3.4vh,44px)}
+.ax{display:flex;justify-content:space-between;font-size:clamp(14px,1.05vw,18px);padding-bottom:clamp(10px,2.4vh,30px)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin:0}
+.facts div{display:flex;flex-direction:column-reverse}
+dt{font-size:clamp(14px,1.15vw,20px);line-height:1.3}dd{margin:0;font:800 clamp(38px,4.6vw,84px)/1 var(--big)}
+#tip{position:absolute;display:none;pointer-events:none;background:var(--on);color:#fff;padding:10px 12px;border-radius:4px;font-size:14px;line-height:1.4;white-space:nowrap;z-index:2}#tip b{display:block;font-size:17px}
+section{padding:clamp(40px,6vw,88px) var(--g) 0}
+h2{font:800 clamp(32px,3.6vw,52px)/1.02 var(--big);margin:0 0 24px;max-width:24ch;text-wrap:balance}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,6vw,96px)}
+#daily{width:100%;height:300px;display:block}
+text{font:14px "Instrument Sans",Arial,sans-serif;fill:var(--soft)}text.k{fill:var(--ink);font-weight:600;font-size:16px}
+.row{padding:0 0 18px}.row p{display:flex;justify-content:space-between;gap:16px;margin:0 0 6px}.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.row i{display:block;height:20px;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}.row.hot i{background:var(--hot)}
+.pair i{height:12px;margin-bottom:2px}.pair i.v{background:var(--hot)}
+.key{display:flex;gap:20px;margin:-8px 0 18px;color:var(--soft);font-size:15px}.key span::before{content:"";display:inline-block;width:12px;height:12px;background:var(--bar);margin-right:8px}.key .v::before{background:var(--hot)}
+.note{color:var(--soft);max-width:68ch;margin:0;padding-bottom:20px}
+summary{cursor:pointer;font-weight:600;padding:12px 0}table{border-collapse:collapse;width:100%;max-width:760px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 0 8px 10px;border-bottom:1px solid var(--line);font-size:15px}th:first-child,td:first-child{text-align:left;padding-left:0}
+footer{padding:clamp(40px,6vw,80px) var(--g) 48px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.head{top:76px}.ctl{top:16px;left:var(--g);right:auto}th,td{font-size:13px}#total{font-size:27vw}}
+</style></head><body>
+<div class="stage" id="stage"><div class="sky" id="sky">
+<svg id="mass" tabindex="0" role="img" aria-label="Running total by day. Use the left and right arrow keys to read each day."></svg>
+<div class="head"><h1>My Claude Code usage</h1><div id="total"></div><p id="sub"></p></div>
+<div class="ctl"><button id="usdB" aria-pressed="true">Dollars</button><button id="tokB" aria-pressed="false">Tokens</button>
+<button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l14 9-14 9z"/></svg>Play</button>
+<button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button></div>
+<div id="tip"></div></div>
+<div class="base"><div class="ax"><span id="d0"></span><span id="d1"></span></div><dl class="facts" id="facts"></dl></div></div>
+<section><h2 id="h-day"></h2><svg id="daily" role="img" aria-label="API value per day. Every value is in the table at the end of the page."></svg></section>
+<section class="two"><div><h2 id="h-mod"></h2><div id="models"></div></div><div><h2 id="h-cache"></h2><div id="cache"></div></div></section>
+<section><h2 id="h-kind"></h2><div class="key"><span>Share of tokens</span><span class="v">Share of API value</span></div><div id="kinds"></div></section>
+<footer><p class="note" id="note"></p><details><summary>Every day as a table</summary><table><thead><tr><th>Day</th><th>API value</th><th>Tokens</th><th>Responses</th></tr></thead><tbody id="rows"></tbody></table></details></footer>
+<script>{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),sum=a=>a.reduce((x,y)=>x+y,0);
+const usd=n=>'$'+(n>0&&n<1?n.toFixed(2):Math.round(n).toLocaleString('en-US'));
+const tok=n=>n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(Math.round(n));
+const at=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const name=(d,o={month:'long',day:'numeric'})=>d.toLocaleDateString('en-US',o),short={month:'short',day:'numeric'};
+const by=Object.fromEntries(D.days.map(d=>[d[0],d])),days=[];
+for(let d=at(D.days[0][0]),e=at(D.days.at(-1)[0]);d<=e;d.setDate(d.getDate()+1)){const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),r=by[k];days.push({d:new Date(d),usd:r?r[1]:0,tok:r?r[2]:0,n:r?r[4]:0})}
+const N=days.length,cum={usd:[0],tok:[0]};for(const d of days)for(const k of['usd','tok'])cum[k].push(cum[k].at(-1)+d[k]);
+const T={usd:sum(D.usd),tok:sum(D.tokens)};cum.usd[N]=T.usd;
+let mode='usd',prog=1,hover=null,raf=0;
+const fmt={usd,tok},sky=$('sky'),mass=$('mass');
+function val(p){const x=p*N,i=Math.min(N-1,Math.floor(x));return cum[mode][i]+(cum[mode][i+1]-cum[mode][i])*(x-i)}
+function draw(){
+ const W=mass.clientWidth,H=mass.clientHeight,h=H*(W<760?.42:.6),y=v=>H-v/T[mode]*h,X=i=>i/N*W,end=prog*N,p=[`M0 ${H}`];
+ for(let i=0;i<=Math.floor(end);i++)p.push(`L${X(i)} ${y(cum[mode][i])}`);
+ p.push(`L${prog*W} ${y(val(prog))}L${prog*W} ${H}Z`);
+ let s=`<path d="${p.join('')}" fill="var(--hot)"/>`;
+ if(hover!==null){const x=X(hover+1),v=y(cum[mode][hover+1]);s+=`<path d="M${x} ${H}V${v}" stroke="#14100e"/><circle cx="${Math.min(x,W-7)}" cy="${v}" r="6" fill="#14100e" stroke="#fff" stroke-width="2"/>`}
+ mass.innerHTML=s;$('total').textContent=fmt[mode](val(prog));
+ const t=$('tip');if(hover===null){t.style.display='none';return}
+ const d=days[hover];t.innerHTML=`<b>${fmt[mode](cum[mode][hover+1])} so far</b>${name(d.d,short)}: ${usd(d.usd)}, ${tok(d.tok)} tokens`;t.style.display='block';
+ t.style.left=Math.max(8,Math.min(W-t.offsetWidth-8,X(hover+1)-t.offsetWidth/2))+'px';t.style.top=Math.max(8,y(cum[mode][hover+1])-t.offsetHeight-16)+'px'}
+function setMode(m){mode=m;$('usdB').setAttribute('aria-pressed',m==='usd');$('tokB').setAttribute('aria-pressed',m==='tok');$('sub').textContent=(m==='usd'?'at API prices, in ':'tokens, in ')+N+(N===1?' day':' days');draw()}
+function stop(){cancelAnimationFrame(raf);prog=1;$('stage').classList.remove('playing');draw()}
+function play(){cancelAnimationFrame(raf);hover=null;if(matchMedia('(prefers-reduced-motion:reduce)').matches)return stop();
+ $('stage').classList.add('playing');let t0;const f=t=>{t0??=t;prog=Math.min(1,(t-t0)/6000);draw();if(prog<1)raf=requestAnimationFrame(f);else stop()};raf=requestAnimationFrame(f)}
+$('usdB').onclick=()=>setMode('usd');$('tokB').onclick=()=>setMode('tok');$('play').onclick=e=>{e.currentTarget.blur();play()};
+$('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{$('full').hidden=true})};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();play()}});
+mass.onpointermove=e=>{if(prog<1)return;hover=Math.max(0,Math.min(N-1,Math.floor(e.offsetX/mass.clientWidth*N)));draw()};
+mass.onpointerleave=mass.onblur=()=>{hover=null;if(prog===1)draw()};
+mass.onkeydown=e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(!s||prog<1)return;e.preventDefault();hover=Math.max(0,Math.min(N-1,(hover??(s>0?-1:N))+s));draw()};
+$('d0').textContent=name(days[0].d);$('d1').textContent=name(days.at(-1).d);
+const act=days.filter(d=>d.n).length;
+$('facts').innerHTML=[[tok(T.tok),'tokens processed'],[tok(D.tokens[4]),'tokens written by Claude'],[sum(days.map(d=>d.n)).toLocaleString('en-US'),'responses'],[usd(T.usd/act),act===1?'a day, over 1 active day':`a day, over ${act} active days`]].map(([a,b])=>`<div><dt>${b}</dt><dd>${a}</dd></div>`).join('');
+const best=days.reduce((a,b)=>b.usd>a.usd?b:a);$('h-day').textContent=`The biggest day was ${name(best.d)}, worth ${usd(best.usd)}`;
+function bars(){const s=$('daily'),W=s.clientWidth,H=300,top=28,bot=28,L=44,m=best.usd,w=(W-L)/N,b=Math.min(24,Math.max(1,w>8?w-4:w*.8)),y=v=>H-bot-v/m*(H-top-bot);let o='';
+ const e=10**Math.floor(Math.log10(m/4)),step=[1,2,5,10].map(k=>k*e).find(k=>m/k<=5),every=Math.max(1,Math.ceil(N*70/(W-L)));
+ for(let i=0;i*step<=m;i++){const g=+(i*step).toPrecision(3);o+=`<path d="M${L} ${y(g)}H${W}" stroke="var(--line)"/><text x="0" y="${y(g)+5}">$${g>=1e3?g/1e3+'K':g}</text>`}
+ days.forEach((d,i)=>{const x=L+i*w+(w-b)/2,t=y(d.usd),r=Math.min(4,b/2,H-bot-t);
+ if(d.usd)o+=`<path d="M${x} ${H-bot}V${t+r}q0 ${-r} ${r} ${-r}h${b-2*r}q${r} 0 ${r} ${r}V${H-bot}z" fill="${d===best?'var(--hot)':'var(--bar)'}"/>`;
+ o+=`<rect x="${L+i*w}" y="0" width="${w}" height="${H-bot}" fill="transparent"><title>${name(d.d)}: ${usd(d.usd)}, ${tok(d.tok)} tokens</title></rect>`;
+ if(d===best)o+=`<text class="k" x="${Math.max(L+24,Math.min(W-28,x+b/2))}" y="${t-8}" text-anchor="middle">${usd(d.usd)}</text>`;
+ if(i%every===0&&(x+52<W||!i))o+=`<text x="${x}" y="${H-6}">${name(d.d,short)}</text>`});s.innerHTML=o}
+const label=m=>m.replace('claude-','').replace(/^(\w)(\w*)-(\d+)-(\d+)$/,(_,a,b,c,d)=>`${a.toUpperCase()+b} ${c}.${d}`).replace(/^([a-z])(\w*)-(\d+)$/,(_,a,b,c)=>`${a.toUpperCase()+b} ${c}`);
+const row=(l,v,w,hot)=>`<div class="row${hot?' hot':''}"><p><span>${l}</span><b>${v}</b></p><i style="width:${w}%"></i></div>`;
+const top1=D.models[0];$('h-mod').textContent=`${label(top1[0])} did ${Math.round(top1[1]/T.usd*100)}% of it`;
+$('models').innerHTML=D.models.map((m,i)=>row(label(m[0]),usd(m[1]),m[1]/top1[1]*100,!i)).join('');
+$('h-cache').textContent=(x=>x<1.05?'Caching has not saved much yet':`Caching made it ${x<3?x.toFixed(1):Math.round(x)} times cheaper`)(D.nocache/T.usd);
+$('cache').innerHTML=row('With caching',usd(T.usd),T.usd/D.nocache*100,1)+row('Without caching',usd(D.nocache),100);
+const K=[['Re-read from cache',3,3],['Saved to cache',1,2],['Written by Claude',4,4],['New input, not cached',0,0]].map(([l,a,b])=>[l,(a===b?D.tokens[a]:D.tokens[a]+D.tokens[b])/T.tok*100,(a===b?D.usd[a]:D.usd[a]+D.usd[b])/T.usd*100]);
+const pc=n=>n<.1?'under 0.1%':n<1?n.toFixed(1)+'%':Math.round(n)+'%';
+$('h-kind').textContent=`${pc(K[0][1])} of tokens are cached re‑reads, ${K[0][2]<K[0][1]?'but only':'and'} ${pc(K[0][2])} of the value`;
+$('kinds').innerHTML=K.map(([l,a,b])=>`<div class="row pair"><p><span>${l}</span><b>${pc(a)} of tokens, ${pc(b)} of value</b></p><i style="width:${a}%"></i><i class="v" style="width:${b}%"></i></div>`).join('');
+$('note').textContent=`API value is what these tokens would cost at Claude API list prices from ${name(at(D.pricesFrom),{month:'long',day:'numeric',year:'numeric'})}. It is not what I paid. Counted from the Claude Code logs on this computer, ${name(days[0].d)} to ${name(at(D.asOf))}.`+(D.unpriced.length?` Left out, because there is no price for them yet: ${D.unpriced.map(u=>`${u[0]} (${tok(u[1])} tokens)`).join(', ')}.`:'');
+$('rows').innerHTML=days.filter(d=>d.n).map(d=>`<tr><td>${name(d.d,short)}</td><td>$${d.usd.toFixed(2)}</td><td>${tok(d.tok)}</td><td>${d.n.toLocaleString('en-US')}</td></tr>`).join('');
+const ro=new ResizeObserver(()=>{draw();bars()});ro.observe(mass);ro.observe($('daily'));setMode('usd');bars();
+}</script></body></html>

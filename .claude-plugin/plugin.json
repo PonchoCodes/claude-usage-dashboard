@@ -1,0 +1,8 @@
+{
+  "name": "usage-dashboard",
+  "description": "Builds a dashboard of your Claude Code token usage and what it would cost at API prices, from the logs on your computer.",
+  "version": "1.0.0",
+  "author": { "name": "Alfonso Gonzalez-Cano", "url": "https://github.com/PonchoCodes" },
+  "repository": "https://github.com/PonchoCodes/claude-usage-dashboard",
+  "license": "MIT"
+}
